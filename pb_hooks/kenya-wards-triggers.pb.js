@@ -38,7 +38,14 @@ onRecordUpdate((e) => {
             geom: "",
         })
         e.record.unmarshalJSONField("new_data", newData)
-        $app.logger().info("Ward event", "data", newData)
+        
+        // Calculate only changed fields
+        let diff = {}
+        for (let key in newData) {
+            if (newData[key] !== oldData[key]) {
+                diff[key] = newData[key]
+            }
+        }
         let updateRecord = new Record()
         try {
             $app.recordQuery("wards_updates")
@@ -47,12 +54,14 @@ onRecordUpdate((e) => {
                 .limit(1)
                 .one(updateRecord)
             
-            let existingData = []
+            let existingData = new DynamicModel({
+                changes:[]
+            })
             updateRecord.unmarshalJSONField("data", existingData)
-            existingData.push({
+            existingData.changes.push({
                 event_type: eventType,
                 ward_id: wardId,
-                data: newData,
+                data: diff,
                 timestamp: new Date().toISOString()
             })
             
@@ -62,16 +71,19 @@ onRecordUpdate((e) => {
         } catch (error) {
             let collection = $app.findCollectionByNameOrId("wards_updates")
             let newRecord = new Record(collection)
-            
-            let eventData = [{
+            let existingData = new DynamicModel({
+                changes: []
+            })
+
+            existingData.changes.push({
                 event_type: eventType,
                 ward_id: wardId,
-                data: newData,
+                data: diff,
                 timestamp: new Date().toISOString()
-            }]
+            })
             
             newRecord.set("version", 1)
-            newRecord.set("data", eventData)
+            newRecord.set("data", existingData)
             newRecord.set("ready", false)
             newRecord.set("description", `Ward event: ${eventType} for ward ${wardId}`)
             
