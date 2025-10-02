@@ -5,6 +5,23 @@ onRecordUpdate((e) => {
         const wardId = e.record.getInt("ward_id")
         const eventType = e.record.getString("event_type")
         // $app.logger().info("Ward event", "type", eventType, "id", wardId)
+        let oldData = new DynamicModel({
+            id: -1,
+            ward: "",
+            ward_code: "",
+            county: "",
+            county_code: -1,
+            sub_county: "",
+            constituency: "",
+            constituency_code: -1,
+            min_x: -1,
+            min_y: -1,
+            max_x: -1,
+            max_y: -1,
+            geom: "",
+        })
+        e.record.unmarshalJSONField("old_data", oldData)       
+        
         let newData = new DynamicModel({
             id: -1,
             ward: "",
