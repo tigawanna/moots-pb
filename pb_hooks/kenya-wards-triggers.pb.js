@@ -58,12 +58,21 @@ onRecordUpdate((e) => {
                 changes:[]
             })
             updateRecord.unmarshalJSONField("data", existingData)
-            existingData.changes.push({
-                event_type: eventType,
-                ward_id: wardId,
-                data: diff,
-                timestamp: new Date().toISOString()
-            })
+            
+            // Check for duplicate
+            let isDuplicate = existingData.changes.some(change => 
+                change.ward_id === wardId && 
+                JSON.stringify(change.data) === JSON.stringify(diff)
+            )
+            
+            if (!isDuplicate) {
+                existingData.changes.push({
+                    event_type: eventType,
+                    ward_id: wardId,
+                    data: diff,
+                    timestamp: new Date().toISOString()
+                })
+            }
             
             updateRecord.set("data", existingData)
             $app.save(updateRecord)
